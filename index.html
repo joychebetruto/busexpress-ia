@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusExpress Kenya ✨ Intercity Bus Ticketing & IA Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand & Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pinkbg: '#FFF0F5',
+                        pinkcard: '#FFF8FA',
+                        pinksoft: '#FFD1DC',
+                        pinkborder: '#FFB6C1',
+                        pinkmain: '#FF69B4',
+                        pinkdark: '#DB7093',
+                        pinktext: '#5A1827',
+                        pinkaccent: '#FF1493',
+                        cuepurple: '#8A2BE2'
+                    },
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        display: ['Quicksand', 'sans-serif']
+                    },
+                    boxShadow: {
+                        cute: '0 8px 25px -5px rgba(255, 105, 180, 0.22), 0 4px 10px -6px rgba(255, 182, 193, 0.35)',
+                        cutestrong: '0 14px 32px -4px rgba(255, 20, 147, 0.28)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFF0F5;
+            background-image: radial-gradient(#FFB6C1 0.85px, transparent 0.85px), radial-gradient(#FFB6C1 0.85px, #FFF0F5 0.85px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            color: #5A1827;
+        }
+
+        /* =========================================================
+           INFORMATION ARCHITECTURE ASSESSMENT CUE HIGHLIGHTERS
+           ========================================================= */
+        .ia-location-cue {
+            outline: 3px dashed #FF1493 !important;
+            outline-offset: 3px;
+            background-color: rgba(255, 20, 147, 0.08) !important;
+            position: relative;
+            z-index: 20;
+        }
+
+        .ia-location-cue::before {
+            content: "📍 Location Cue (Where am I?)";
+            position: absolute;
+            top: -14px;
+            left: 6px;
+            background: linear-gradient(135deg, #FF1493, #FF69B4);
+            color: #ffffff;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 9999px;
+            white-space: nowrap;
+            box-shadow: 0 3px 8px rgba(255, 20, 147, 0.35);
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .ia-direction-cue {
+            outline: 3px dashed #8A2BE2 !important;
+            outline-offset: 3px;
+            position: relative;
+            z-index: 20;
+        }
+
+        .ia-direction-cue::after {
+            content: "🧭 Direction Cue (Where can I go / back?)";
+            position: absolute;
+            bottom: -14px;
+            right: 6px;
+            background: linear-gradient(135deg, #7B1FA2, #9C27B0);
+            color: #ffffff;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 9999px;
+            white-space: nowrap;
+            box-shadow: 0 3px 8px rgba(138, 43, 226, 0.35);
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .seat-btn {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .seat-btn:hover:not(:disabled) {
+            transform: scale(1.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-pinkmain selection:text-white">
+
+    <!-- =========================================================
+         CLASSROOM ASSESSMENT & PRESENTATION BAR (TOP INSPECTOR)
+         ========================================================= -->
+    <div class="bg-gradient-to-r from-pinktext via-[#7A1C33] to-pinktext text-white px-4 py-2.5 shadow-md sticky top-0 z-50 border-b-2 border-pinkmain">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            
+            <!-- Left: Screen Jumpers for Quick 60s Presentation -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-display font-bold text-pinksoft mr-1">🎀 IA Demo Screens:</span>
+                <button onclick="navigateTo('home')" id="demoJump-home" class="px-3 py-1 rounded-full font-extrabold bg-pinkmain text-white shadow-sm transition-all">
+                    1. Home
+                </button>
+                <button onclick="navigateTo('routes')" id="demoJump-routes" class="px-3 py-1 rounded-full font-bold bg-white/15 text-pinksoft hover:bg-white/25 transition-all">
+                    2. Section (Routes)
+                </button>
+                <button onclick="navigateTo('booking')" id="demoJump-booking" class="px-3 py-1 rounded-full font-bold bg-white/15 text-pinksoft hover:bg-white/25 transition-all">
+                    3. Booking Page
+                </button>
+            </div>
+
+            <!-- Right: Peer Assessment Cue Toggle & 60s Script -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="togglePitchModal()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center gap-1.5 transition-all border border-pinkborder/40">
+                    <i class="fa-solid fa-stopwatch text-pinksoft"></i> 60s Pitch Script
+                </button>
+
+                <label class="flex items-center gap-2 bg-pinkcard text-pinktext px-3 py-1 rounded-full font-extrabold cursor-pointer border-2 border-pinkmain shadow-sm">
+                    <input type="checkbox" id="cueToggle" onchange="toggleCueHighlights()" class="accent-pinkaccent w-3.5 h-3.5 cursor-pointer">
+                    <span>✨ Highlight IA Cues</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         PERSISTENT GLOBAL NAVIGATION HEADER (ALL 3 SCREENS)
+         ========================================================= -->
+    <header class="bg-white/95 backdrop-blur-md border-b-2 border-pinkborder shadow-cute">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                
+                <!-- Brand Logo (Location Anchor + Direction Cue back to Home) -->
+                <div class="flex items-center justify-between">
+                    <button onclick="navigateTo('home')" id="globalLogo" class="flex items-center gap-2.5 text-left group p-1 rounded-2xl transition-all">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pinkmain to-pinkaccent flex items-center justify-center text-white text-xl shadow-cute group-hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-bus-simple"></i>
+                        </div>
+                        <div>
+                            <div class="font-display font-extrabold text-xl text-pinktext flex items-center gap-1 leading-none">
+                                BusExpress <span class="text-pinkaccent text-base">🎀</span>
+                            </div>
+                            <span class="text-[11px] font-bold text-pinkdark">Kenya Intercity Coaches</span>
+                        </div>
+                    </button>
+
+                    <!-- Supplemental Quick Help Pill on Mobile -->
+                    <span class="md:hidden text-[11px] font-extrabold bg-pinksoft text-pinktext px-3 py-1 rounded-full">
+                        M-PESA Ready ✨
+                    </span>
+                </div>
+
+                <!-- Global Navigation Menu Links -->
+                <nav id="globalNavBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-extrabold">
+                    <button onclick="navigateTo('home')" id="nav-home" class="px-4 py-2 rounded-full transition-all flex items-center gap-1.5 bg-pinkmain text-white shadow-cute">
+                        <i class="fa-solid fa-house text-xs"></i> Home
+                    </button>
+                    <button onclick="navigateTo('routes')" id="nav-routes" class="px-4 py-2 rounded-full transition-all flex items-center gap-1.5 text-pinktext hover:bg-pinksoft/60">
+                        <i class="fa-solid fa-route text-xs"></i> Routes & Fares
+                    </button>
+                    <button onclick="showToast('📦 Parcel Express: Same-day delivery across 24 Kenyan towns!')" id="nav-parcels" class="px-4 py-2 rounded-full transition-all flex items-center gap-1.5 text-pinktext hover:bg-pinksoft/60">
+                        <i class="fa-solid fa-gift text-xs"></i> Parcels
+                    </button>
+                    <button onclick="showToast('💌 Customer Care: Call 0700-123-456 or visit our Nairobi Stage desk!')" id="nav-help" class="px-4 py-2 rounded-full transition-all flex items-center gap-1.5 text-pinktext hover:bg-pinksoft/60">
+                        <i class="fa-solid fa-headset text-xs"></i> Help / Contact
+                    </button>
+                </nav>
+
+                <!-- Supplemental Navigation: Quick Route Search -->
+                <div class="relative w-full md:w-60">
+                    <input type="text" id="supplementalSearch" onkeyup="handleQuickSearch()" placeholder="🔍 Quick search city..." 
+                        class="w-full pl-9 pr-3 py-1.5 text-xs rounded-full bg-pinkcard border-2 border-pinkborder focus:outline-none focus:border-pinkmain text-pinktext placeholder-pinkdark/60">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-xs text-pinkdark"></i>
+                    <div id="quickSearchDropdown" class="hidden absolute left-0 right-0 top-9 bg-white border-2 border-pinkborder rounded-2xl shadow-cutestrong p-1.5 z-40 text-xs"></div>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         DYNAMIC BREADCRUMB TRAIL (VISIBLE ON SCREENS 2 & 3)
+         ========================================================= -->
+    <div id="breadcrumbBar" class="hidden bg-pinkcard/90 border-b border-pinkborder py-2 px-4 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <div id="breadcrumbContent" class="flex items-center gap-2 text-pinkdark">
+                <!-- Populated dynamically -->
+            </div>
+            <span class="text-[11px] text-pinkaccent font-extrabold bg-white px-2.5 py-0.5 rounded-full border border-pinkborder">
+                🌸 Safe & Comfortable Journeys
+            </span>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MAIN VIEWPORT: SWITCHES BETWEEN THE 3 SCREENS
+         ========================================================= -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-grow">
+
+        <!-- *********************************************************
+             SCREEN 1: HOME PAGE
+             ********************************************************* -->
+        <section id="screen-home" class="space-y-8">
+            
+            <!-- Cute Hero Banner & Search Widget -->
+            <div class="bg-gradient-to-br from-white via-pinkcard to-pinksoft/60 rounded-3xl border-2 border-pinkborder shadow-cute p-6 sm:p-10 relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-44 h-44 bg-pinksoft/40 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute right-6 bottom-4 text-6xl opacity-20 select-none pointer-events-none">🎀</div>
+
+                <div class="max-w-3xl space-y-3 relative z-10">
+                    <span id="homeLocationBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-pinksoft text-pinktext text-xs font-extrabold border border-pinkborder">
+                        ✨ Welcome to BusExpress Home
+                    </span>
+                    <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-pinktext leading-tight">
+                        Travel Across Kenya in <span class="text-pinkaccent">Comfort & Style</span> 💖
+                    </h1>
+                    <p class="text-xs sm:text-sm text-pinkdark font-semibold max-w-xl">
+                        Book your intercity seat in seconds with instant M-PESA confirmation. Choose your departure town and destination below!
+                    </p>
+                </div>
+
+                <!-- Interactive Search Form -->
+                <div class="mt-6 bg-white p-4 sm:p-6 rounded-2xl border-2 border-pinkborder shadow-cute relative z-10">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                        
+                        <div>
+                            <label class="block text-xs font-extrabold text-pinktext mb-1.5">
+                                <i class="fa-solid fa-location-dot text-pinkmain mr-1"></i> From (Departure)
+                            </label>
+                            <select id="searchFrom" class="w-full p-2.5 rounded-xl bg-pinkcard border-2 border-pinkborder text-xs sm:text-sm font-bold text-pinktext focus:outline-none focus:border-pinkmain">
+                                <option value="Nairobi">Nairobi (CBD Stage)</option>
+                                <option value="Nakuru">Nakuru</option>
+                                <option value="Kisumu">Kisumu</option>
+                                <option value="Mombasa">Mombasa</option>
+                                <option value="Eldoret">Eldoret</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-pinktext mb-1.5">
+                                <i class="fa-solid fa-flag-checkered text-pinkaccent mr-1"></i> To (Destination)
+                            </label>
+                            <select id="searchTo" class="w-full p-2.5 rounded-xl bg-pinkcard border-2 border-pinkborder text-xs sm:text-sm font-bold text-pinktext focus:outline-none focus:border-pinkmain">
+                                <option value="All">All Destinations</option>
+                                <option value="Nakuru" selected>Nakuru</option>
+                                <option value="Kisumu">Kisumu</option>
+                                <option value="Mombasa">Mombasa</option>
+                                <option value="Eldoret">Eldoret</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-extrabold text-pinktext mb-1.5">
+                                <i class="fa-regular fa-calendar text-pinkmain mr-1"></i> Travel Date
+                            </label>
+                            <input type="date" id="searchDate" value="2026-11-18" class="w-full p-2.5 rounded-xl bg-pinkcard border-2 border-pinkborder text-xs sm:text-sm font-bold text-pinktext focus:outline-none focus:border-pinkmain">
+                        </div>
+
+                        <div>
+                            <button onclick="executeHeroSearch()" id="heroSearchBtn" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-pinkmain to-pinkaccent text-white font-extrabold text-xs sm:text-sm shadow-cute hover:shadow-cutestrong hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+                                <span>Search Buses</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contextual Navigation: Popular Kenyan Routes -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-extrabold text-xl text-pinktext flex items-center gap-2">
+                        🌸 Popular Kenyan Routes
+                    </h2>
+                    <button onclick="navigateTo('routes', { to: 'All', category: 'All Routes' })" class="text-xs font-extrabold text-pinkaccent hover:underline flex items-center gap-1">
+                        View All Routes <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    
+                    <!-- Popular Card 1 -->
+                    <div class="bg-white rounded-3xl border-2 border-pinkborder p-5 shadow-cute hover:border-pinkmain transition-all flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-pinksoft text-pinktext">Express Day</span>
+                                <span class="font-display font-extrabold text-base text-pinkaccent">KSh 600</span>
+                            </div>
+                            <h3 class="font-display font-extrabold text-lg text-pinktext">Nairobi → Nakuru</h3>
+                            <p class="text-xs text-pinkdark">Multiple departures every hour • Free Wi-Fi & AC</p>
+                        </div>
+                        <button onclick="quickSelectRoute('Nairobi', 'Nakuru')" class="home-route-cta w-full py-2.5 rounded-full bg-pinkcard hover:bg-pinkmain text-pinktext hover:text-white border-2 border-pinkborder hover:border-pinkmain font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
+                            Explore Nakuru Buses <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- Popular Card 2 -->
+                    <div class="bg-white rounded-3xl border-2 border-pinkborder p-5 shadow-cute hover:border-pinkmain transition-all flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-pinksoft text-pinktext">VIP Executive</span>
+                                <span class="font-display font-extrabold text-base text-pinkaccent">KSh 1,500</span>
+                            </div>
+                            <h3 class="font-display font-extrabold text-lg text-pinktext">Nairobi → Kisumu</h3>
+                            <p class="text-xs text-pinkdark">Lakeside Express • Reclining seats & USB charging</p>
+                        </div>
+                        <button onclick="quickSelectRoute('Nairobi', 'Kisumu')" class="w-full py-2.5 rounded-full bg-pinkcard hover:bg-pinkmain text-pinktext hover:text-white border-2 border-pinkborder hover:border-pinkmain font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
+                            Explore Kisumu Buses <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- Popular Card 3 -->
+                    <div class="bg-white rounded-3xl border-2 border-pinkborder p-5 shadow-cute hover:border-pinkmain transition-all flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-pinksoft text-pinktext">Night Sleeper</span>
+                                <span class="font-display font-extrabold text-base text-pinkaccent">KSh 1,800</span>
+                            </div>
+                            <h3 class="font-display font-extrabold text-lg text-pinktext">Nairobi → Mombasa</h3>
+                            <p class="text-xs text-pinkdark">Coastal Cruiser • Complimentary snacks & blanket</p>
+                        </div>
+                        <button onclick="quickSelectRoute('Nairobi', 'Mombasa')" class="w-full py-2.5 rounded-full bg-pinkcard hover:bg-pinkmain text-pinktext hover:text-white border-2 border-pinkborder hover:border-pinkmain font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
+                            Explore Mombasa Buses <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+        <!-- *********************************************************
+             SCREEN 2: SECTION PAGE (ROUTES & FARES)
+             ********************************************************* -->
+        <section id="screen-routes" class="hidden space-y-6">
+            
+            <!-- Section Header Banner -->
+            <div class="bg-white rounded-3xl border-2 border-pinkborder p-5 sm:p-6 shadow-cute flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="font-display font-extrabold text-2xl text-pinktext flex items-center gap-2">
+                        🚌 Routes & Fares Directory
+                    </h1>
+                    <p id="routesSubtitle" class="text-xs text-pinkdark font-semibold mt-0.5">
+                        Showing available coaches for your selected trip
+                    </p>
+                </div>
+
+                <!-- Destination Quick Filter Pill -->
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="font-extrabold text-pinktext">Destination:</span>
+                    <select id="sectionDestFilter" onchange="updateSectionDestination(this.value)" class="px-3.5 py-1.5 rounded-full bg-pinkcard border-2 border-pinkborder font-extrabold text-pinktext focus:outline-none focus:border-pinkmain">
+                        <option value="All">All Towns</option>
+                        <option value="Nakuru">Nakuru</option>
+                        <option value="Kisumu">Kisumu</option>
+                        <option value="Mombasa">Mombasa</option>
+                        <option value="Eldoret">Eldoret</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout: Local Navigation Sidebar + Route Results -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                
+                <!-- LOCAL NAVIGATION SIDEBAR -->
+                <aside id="localSidebar" class="bg-white rounded-3xl border-2 border-pinkborder p-4 shadow-cute space-y-3">
+                    <div class="font-display font-extrabold text-sm text-pinktext border-b border-pinksoft pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-pinkmain"></i> Coach Categories
+                    </div>
+                    <div class="space-y-1.5 text-xs font-extrabold" id="localCategoryList">
+                        <button onclick="setCoachCategory('All Routes')" data-cat="All Routes" class="local-cat-btn w-full text-left px-3.5 py-2.5 rounded-2xl bg-pinkmain text-white shadow-sm flex items-center justify-between">
+                            <span>✨ All Routes</span>
+                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </button>
+                        <button onclick="setCoachCategory('Day Coaches')" data-cat="Day Coaches" class="local-cat-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-pinktext hover:bg-pinksoft/50 flex items-center justify-between">
+                            <span>☀️ Day Coaches</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] opacity-50"></i>
+                        </button>
+                        <button onclick="setCoachCategory('Night Express')" data-cat="Night Express" class="local-cat-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-pinktext hover:bg-pinksoft/50 flex items-center justify-between">
+                            <span>🌙 Night Express</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] opacity-50"></i>
+                        </button>
+                        <button onclick="setCoachCategory('VIP Executive')" data-cat="VIP Executive" class="local-cat-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-pinktext hover:bg-pinksoft/50 flex items-center justify-between">
+                            <span>👑 VIP Executive</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] opacity-50"></i>
+                        </button>
+                    </div>
+
+                    <!-- Return Home Shortcut -->
+                    <div class="pt-3 border-t border-pinksoft">
+                        <button onclick="navigateTo('home')" class="w-full py-2 px-3 rounded-xl bg-pinkcard hover:bg-pinksoft text-pinkdark font-extrabold text-xs border border-pinkborder transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-arrow-left"></i> Change Search on Home
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- MAIN BUS LISTING RESULTS -->
+                <div class="lg:col-span-3 space-y-4" id="busResultsContainer">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- *********************************************************
+             SCREEN 3: BOOKING PAGE (SEAT SELECTION & M-PESA)
+             ********************************************************* -->
+        <section id="screen-booking" class="hidden space-y-6">
+            
+            <!-- Multi-Step Progress Tracker -->
+            <div id="stepTrackerBar" class="bg-white rounded-3xl border-2 border-pinkborder p-4 sm:p-5 shadow-cute">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-extrabold">
+                    <div class="flex items-center gap-2 text-pinkdark cursor-pointer hover:text-pinkaccent" onclick="navigateTo('routes')">
+                        <span class="w-6 h-6 rounded-full bg-pinksoft text-pinktext flex items-center justify-center"><i class="fa-solid fa-check text-[10px]"></i></span>
+                        <span>Step 1: Choose Route</span>
+                    </div>
+
+                    <div class="hidden sm:block h-0.5 flex-1 bg-pinkborder mx-3"></div>
+
+                    <div id="activeStepPill" class="flex items-center gap-2 bg-pinkmain text-white px-4 py-1.5 rounded-full shadow-cute">
+                        <span class="w-5 h-5 rounded-full bg-white text-pinkmain flex items-center justify-center text-[11px] font-black">2</span>
+                        <span>Step 2: Select Seat (Current)</span>
+                    </div>
+
+                    <div class="hidden sm:block h-0.5 flex-1 bg-pinksoft mx-3"></div>
+
+                    <div class="flex items-center gap-2 text-pinkdark/60">
+                        <span class="w-6 h-6 rounded-full bg-pinkcard border border-pinkborder flex items-center justify-center">3</span>
+                        <span>Step 3: M-PESA Payment</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Grid: Interactive Seat Map + Summary Checkout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                
+                <!-- Left 2 Cols: Interactive Bus Seat Map -->
+                <div class="lg:col-span-2 bg-white rounded-3xl border-2 border-pinkborder p-6 shadow-cute space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pinksoft pb-3">
+                        <div>
+                            <h2 id="bookingCoachTitle" class="font-display font-extrabold text-xl text-pinktext">
+                                Nairobi → Nakuru (Pink Flamingo Express)
+                            </h2>
+                            <p id="bookingCoachMeta" class="text-xs text-pinkdark font-semibold">
+                                Departure: 08:30 AM • Fare: KSh 600 per seat
+                            </p>
+                        </div>
+
+                        <!-- Seat Legend -->
+                        <div class="flex items-center gap-3 text-[11px] font-bold">
+                            <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-pinkcard border-2 border-pinkborder inline-block"></span> Available</span>
+                            <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-pinkmain inline-block"></span> Selected</span>
+                            <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-gray-200 inline-block"></span> Booked</span>
+                        </div>
+                    </div>
+
+                    <!-- Bus Cabin Visual -->
+                    <div class="max-w-md mx-auto bg-pinkcard p-5 rounded-3xl border-2 border-pinkborder space-y-4">
+                        <div class="flex items-center justify-between border-b-2 border-dashed border-pinkborder pb-2.5 text-xs font-extrabold text-pinkdark">
+                            <span>🚪 Front Door</span>
+                            <span class="bg-white px-3 py-1 rounded-full border border-pinkborder">👩‍✈️ Driver Cabin</span>
+                        </div>
+
+                        <!-- 4-Row Seat Grid -->
+                        <div id="seatMapGrid" class="grid grid-cols-5 gap-2.5 text-center text-xs font-extrabold">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Back Direction Cue -->
+                    <div class="pt-3 border-t border-pinksoft flex items-center justify-between">
+                        <button onclick="navigateTo('routes')" id="backToRoutesBtn" class="px-5 py-2.5 rounded-full bg-pinkcard hover:bg-pinksoft text-pinktext border-2 border-pinkborder font-extrabold text-xs transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i> Back to Routes
+                        </button>
+                        <span class="text-[11px] text-pinkdark font-semibold">Tap any available seat to select ✨</span>
+                    </div>
+                </div>
+
+                <!-- Right Col: Ticket Summary & M-PESA Checkout -->
+                <div class="bg-white rounded-3xl border-2 border-pinkborder p-6 shadow-cute space-y-5">
+                    <h3 class="font-display font-extrabold text-lg text-pinktext border-b border-pinksoft pb-2.5 flex items-center gap-2">
+                        🎟️ Your Ticket Summary
+                    </h3>
+
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-pinkdark font-semibold">Route:</span>
+                            <span id="summaryRoute" class="font-extrabold text-pinktext">Nairobi → Nakuru</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-pinkdark font-semibold">Coach:</span>
+                            <span id="summaryCoach" class="font-extrabold text-pinktext">Pink Flamingo Express</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-pinkdark font-semibold">Selected Seats:</span>
+                            <span id="summarySeats" class="font-extrabold text-pinkaccent">None selected</span>
+                        </div>
+                        <div class="flex justify-between pt-2 border-t border-pinksoft text-sm">
+                            <span class="font-extrabold text-pinktext">Total Fare:</span>
+                            <span id="summaryTotal" class="font-display font-extrabold text-pinkaccent">KSh 0</span>
+                        </div>
+                    </div>
+
+                    <!-- M-PESA Phone Input -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-extrabold text-pinktext">
+                            📱 M-PESA Phone Number
+                        </label>
+                        <input type="tel" id="mpesaPhone" value="0712 345 678" placeholder="07XX XXX XXX" 
+                            class="w-full px-3.5 py-2 rounded-xl bg-pinkcard border-2 border-pinkborder text-xs font-bold text-pinktext focus:outline-none focus:border-pinkmain">
+                    </div>
+
+                    <!-- Proceed Direction CTA -->
+                    <button onclick="confirmMpesaBooking()" id="proceedPayBtn" class="w-full py-3 px-5 rounded-full bg-gradient-to-r from-pinkmain to-pinkaccent text-white font-extrabold text-xs sm:text-sm shadow-cute hover:shadow-cutestrong hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+                        <span>Confirm & Pay via M-PESA</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         FOOTER (PERSISTENT WAYFINDING ANCHOR)
+         ========================================================= -->
+    <footer class="bg-white border-t-2 border-pinkborder py-5 px-4 text-center text-xs text-pinkdark mt-10">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span class="font-display font-extrabold text-pinktext">🎀 BusExpress Kenya — BIS 2331 Information Architecture Prototype</span>
+            <span class="text-[11px]">Built for 60-Second Wayfinding & Navigation Assessment ✨</span>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         MODAL 1: 60-SECOND PRESENTATION SCRIPT DRAWER
+         ========================================================= -->
+    <div id="pitchModal" class="hidden fixed inset-0 bg-pinktext/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-pinkborder shadow-cutestrong max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-pinksoft pb-3">
+                <h3 class="font-display font-extrabold text-lg text-pinktext flex items-center gap-2">
+                    ⏱️ 60-Second Classroom Pitch Script
+                </h3>
+                <button onclick="togglePitchModal()" class="text-pinkdark hover:text-pinkaccent text-lg font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-pinktext leading-relaxed bg-pinkcard p-4 rounded-2xl border border-pinkborder">
+                <p><strong>1. Intro (5s):</strong> "This is <em>BusExpress Kenya</em>, a 3-screen bus ticketing navigation prototype."</p>
+                <p><strong>2. Screen 1 — Home (15s):</strong> "On the Home screen, the highlighted <strong>Home</strong> tab and welcome badge serve as <em>Location Cues</em> ('Where am I?'), while the top menu and <strong>Search Buses</strong> button act as <em>Direction Cues</em> ('Where can I go?')."</p>
+                <p><strong>3. Screen 2 — Section Page (20s):</strong> "Clicking Search takes us to <em>Routes & Fares</em>. Here, the breadcrumb trail (<code>Home &gt; Routes &amp; Fares</code>) and active sidebar category show our <em>Location</em>, while the <strong>Select Seat</strong> buttons direct us forward."</p>
+                <p><strong>4. Screen 3 — Booking Page (20s):</strong> "Finally, on the Booking page, the full breadcrumb and <strong>Step 2: Select Seat</strong> tracker confirm our <em>Location</em>, while <strong>Back to Routes</strong>, the clickable logo, and <strong>Pay via M-PESA</strong> give clear <em>Directions</em> forward or back."</p>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button onclick="togglePitchModal(); document.getElementById('cueToggle').checked = true; toggleCueHighlights();" class="px-5 py-2 rounded-full bg-pinkmain text-white font-extrabold text-xs shadow-cute hover:bg-pinkaccent">
+                    Turn On IA Cue Highlights ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 2: M-PESA BOOKING CONFIRMATION
+         ========================================================= -->
+    <div id="bookingSuccessModal" class="hidden fixed inset-0 bg-pinktext/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-pinkborder shadow-cutestrong max-w-md w-full p-6 text-center space-y-4">
+            <div class="w-16 h-16 rounded-full bg-pinksoft text-pinkaccent text-3xl flex items-center justify-center mx-auto shadow-cute">
+                🎀
+            </div>
+            <h3 class="font-display font-extrabold text-xl text-pinktext">M-PESA STK Push Sent! ✨</h3>
+            <p id="successModalText" class="text-xs text-pinkdark leading-relaxed"></p>
+            <button onclick="closeSuccessModal()" class="w-full py-2.5 rounded-full bg-pinkmain text-white font-extrabold text-xs shadow-cute hover:bg-pinkaccent">
+                Done & Return Home 🏠
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 bg-pinktext text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-cutestrong border-2 border-pinkmain z-50"></div>
+
+    <!-- =========================================================
+         JAVASCRIPT APPLICATION LOGIC
+         ========================================================= -->
+    <script>
+        // Sample Bus Routes Dataset
+        const BUS_DATA = [
+            { id: 'b1', from: 'Nairobi', to: 'Nakuru', name: 'Pink Flamingo Express', category: 'Day Coaches', time: '08:30 AM', duration: '3h 00m', price: 600, amenities: ['Free Wi-Fi', 'AC', 'USB Ports'] },
+            { id: 'b2', from: 'Nairobi', to: 'Nakuru', name: 'Rift Valley Rose VIP', category: 'VIP Executive', time: '02:00 PM', duration: '2h 45m', price: 950, amenities: ['Leather Recliner', 'Snacks', 'Wi-Fi'] },
+            { id: 'b3', from: 'Nairobi', to: 'Kisumu', name: 'Lakeside Blossom Coach', category: 'Day Coaches', time: '07:45 AM', duration: '6h 30m', price: 1500, amenities: ['AC', 'Charging', 'Refreshments'] },
+            { id: 'b4', from: 'Nairobi', to: 'Kisumu', name: 'Victoria Star Nightliner', category: 'Night Express', time: '09:30 PM', duration: '6h 00m', price: 1650, amenities: ['Sleeper Seat', 'Blanket', 'Wi-Fi'] },
+            { id: 'b5', from: 'Nairobi', to: 'Mombasa', name: 'Coastal Pearl Night Express', category: 'Night Express', time: '10:00 PM', duration: '8h 30m', price: 1800, amenities: ['Full Sleeper', 'Blanket', 'Snacks'] },
+            { id: 'b6', from: 'Nairobi', to: 'Eldoret', name: 'Highland Queen VIP', category: 'VIP Executive', time: '09:00 AM', duration: '5h 30m', price: 1400, amenities: ['VIP Lounge', 'USB', 'Free Water'] }
+        ];
+
+        // Application State
+        let state = {
+            screen: 'home',
+            from: 'Nairobi',
+            to: 'Nakuru',
+            category: 'All Routes',
+            selectedBus: BUS_DATA[0],
+            selectedSeats: ['1B'],
+            bookedSeats: ['1A', '2C', '3B', '4D'],
+            cuesOn: false
+        };
+
+        // Initialize on page load
+        window.onload = function () {
+            renderBusList();
+            renderSeatMap();
+            updateSummary();
+        };
+
+        // =========================================================
+        // SCREEN NAVIGATION CONTROLLER (3 SCREENS)
+        // =========================================================
+        function navigateTo(screenName, options = {}) {
+            state.screen = screenName;
+            if (options.from) state.from = options.from;
+            if (options.to) state.to = options.to;
+            if (options.category) state.category = options.category;
+            if (options.bus) {
+                state.selectedBus = options.bus;
+                state.selectedSeats = ['1B'];
+            }
+
+            // Toggle visibility of the 3 screens
+            ['home', 'routes', 'booking'].forEach(s => {
+                document.getElementById(`screen-${s}`).classList.add('hidden');
+            });
+            document.getElementById(`screen-${screenName}`).classList.remove('hidden');
+
+            // Update Global Navigation Active State
+            const navHome = document.getElementById('nav-home');
+            const navRoutes = document.getElementById('nav-routes');
+            navHome.className = "px-4 py-2 rounded-full transition-all flex items-center gap-1.5 text-pinktext hover:bg-pinksoft/60";
+            navRoutes.className = "px-4 py-2 rounded-full transition-all flex items-center gap-1.5 text-pinktext hover:bg-pinksoft/60";
+
+            if (screenName === 'home') {
+                navHome.className = "px-4 py-2 rounded-full transition-all flex items-center gap-1.5 bg-pinkmain text-white shadow-cute";
+            } else {
+                navRoutes.className = "px-4 py-2 rounded-full transition-all flex items-center gap-1.5 bg-pinkmain text-white shadow-cute";
+            }
+
+            // Update Top Classroom Jump Pills
+            ['home', 'routes', 'booking'].forEach(s => {
+                const btn = document.getElementById(`demoJump-${s}`);
+                btn.className = s === screenName
+                    ? "px-3 py-1 rounded-full font-extrabold bg-pinkmain text-white shadow-sm transition-all"
+                    : "px-3 py-1 rounded-full font-bold bg-white/15 text-pinksoft hover:bg-white/25 transition-all";
+            });
+
+            // Update Breadcrumbs
+            updateBreadcrumbs();
+
+            // Refresh screen-specific data
+            if (screenName === 'routes') {
+                document.getElementById('sectionDestFilter').value = state.to;
+                renderBusList();
+            } else if (screenName === 'booking') {
+                setupBookingScreen();
+            }
+
+            // Re-apply IA Cue highlights if active
+            applyCueClasses();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateBreadcrumbs() {
+            const bar = document.getElementById('breadcrumbBar');
+            const content = document.getElementById('breadcrumbContent');
+
+            if (state.screen === 'home') {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            bar.classList.remove('hidden');
+
+            if (state.screen === 'routes') {
+                content.innerHTML = `
+                    <button onclick="navigateTo('home')" class="bc-home-link hover:text-pinkaccent flex items-center gap-1 underline">
+                        <i class="fa-solid fa-house text-[10px]"></i> Home
+                    </button>
+                    <i class="fa-solid fa-chevron-right text-[9px] text-pinkborder"></i>
+                    <span id="bcCurrentRoutes" class="text-pinkaccent font-extrabold px-2 py-0.5 rounded-full bg-white border border-pinkborder">
+                        Routes & Fares (${state.to === 'All' ? 'All Destinations' : state.to})
+                    </span>
+                `;
+            } else if (state.screen === 'booking') {
+                const routeLabel = `${state.selectedBus.from} → ${state.selectedBus.to}`;
+                content.innerHTML = `
+                    <button onclick="navigateTo('home')" class="bc-home-link hover:text-pinkaccent flex items-center gap-1 underline">
+                        <i class="fa-solid fa-house text-[10px]"></i> Home
+                    </button>
+                    <i class="fa-solid fa-chevron-right text-[9px] text-pinkborder"></i>
+                    <button onclick="navigateTo('routes')" class="bc-routes-link hover:text-pinkaccent underline">
+                        Routes & Fares
+                    </button>
+                    <i class="fa-solid fa-chevron-right text-[9px] text-pinkborder"></i>
+                    <span id="bcCurrentBooking" class="text-pinkaccent font-extrabold px-2 py-0.5 rounded-full bg-white border border-pinkborder">
+                        ${routeLabel} — Book Seat
+                    </span>
+                `;
+            }
+        }
+
+        // =========================================================
+        // SCREEN 1 ACTIONS
+        // =========================================================
+        function executeHeroSearch() {
+            const fromVal = document.getElementById('searchFrom').value;
+            const toVal = document.getElementById('searchTo').value;
+            navigateTo('routes', { from: fromVal, to: toVal, category: 'All Routes' });
+        }
+
+        function quickSelectRoute(fromCity, toCity) {
+            navigateTo('routes', { from: fromCity, to: toCity, category: 'All Routes' });
+        }
+
+        // =========================================================
+        // SCREEN 2: SECTION PAGE (ROUTES & FARES)
+        // =========================================================
+        function updateSectionDestination(dest) {
+            state.to = dest;
+            updateBreadcrumbs();
+            renderBusList();
+            applyCueClasses();
+        }
+
+        function setCoachCategory(cat) {
+            state.category = cat;
+            document.querySelectorAll('.local-cat-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-cat') === cat;
+                btn.className = isSelected
+                    ? "local-cat-btn active-local-cat w-full text-left px-3.5 py-2.5 rounded-2xl bg-pinkmain text-white shadow-sm flex items-center justify-between"
+                    : "local-cat-btn w-full text-left px-3.5 py-2.5 rounded-2xl text-pinktext hover:bg-pinksoft/50 flex items-center justify-between";
+            });
+            renderBusList();
+            applyCueClasses();
+        }
+
+        function renderBusList() {
+            const container = document.getElementById('busResultsContainer');
+            const subtitle = document.getElementById('routesSubtitle');
+
+            const filtered = BUS_DATA.filter(bus => {
+                const matchDest = state.to === 'All' || bus.to.toLowerCase() === state.to.toLowerCase();
+                const matchCat = state.category === 'All Routes' || bus.category === state.category;
+                return matchDest && matchCat;
+            });
+
+            subtitle.innerText = `Showing ${filtered.length} bus(es) • Category: ${state.category} • Destination: ${state.to}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl border-2 border-pinkborder p-8 text-center space-y-3">
+                        <div class="text-3xl">🌸</div>
+                        <h3 class="font-display font-extrabold text-base text-pinktext">No buses found for this filter</h3>
+                        <p class="text-xs text-pinkdark">Try selecting "All Routes" or another destination town.</p>
+                        <button onclick="setCoachCategory('All Routes'); updateSectionDestination('All');" class="px-5 py-2 rounded-full bg-pinkmain text-white font-extrabold text-xs">
+                            Reset Filters
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((bus, index) => `
+                <div class="bg-white rounded-3xl border-2 border-pinkborder p-5 shadow-cute hover:border-pinkmain transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-pinksoft text-pinktext text-[11px] font-extrabold">${bus.category}</span>
+                            <span class="text-xs font-bold text-pinkdark"><i class="fa-regular fa-clock text-pinkmain"></i> Departs ${bus.time} (${bus.duration})</span>
+                        </div>
+                        <h3 class="font-display font-extrabold text-lg text-pinktext">${bus.from} → ${bus.to} • ${bus.name}</h3>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${bus.amenities.map(a => `<span class="text-[10px] font-bold bg-pinkcard border border-pinkborder px-2 py-0.5 rounded-full text-pinkdark">✨ ${a}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 border-pinksoft">
+                        <div class="text-right">
+                            <span class="text-[10px] font-bold text-pinkdark block">Fare per seat</span>
+                            <span class="font-display font-extrabold text-xl text-pinkaccent">KSh ${bus.price.toLocaleString()}</span>
+                        </div>
+                        <button onclick='selectBusForBooking("${bus.id}")' class="${index === 0 ? 'primary-select-seat-btn' : ''} px-5 py-2.5 rounded-full bg-gradient-to-r from-pinkmain to-pinkaccent text-white font-extrabold text-xs shadow-cute hover:scale-105 transition-all flex items-center gap-1.5">
+                            <span>Select Seat</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectBusForBooking(busId) {
+            const busObj = BUS_DATA.find(b => b.id === busId) || BUS_DATA[0];
+            navigateTo('booking', { bus: busObj });
+        }
+
+        // =========================================================
+        // SCREEN 3: BOOKING PAGE & INTERACTIVE SEAT MAP
+        // =========================================================
+        function setupBookingScreen() {
+            const bus = state.selectedBus;
+            document.getElementById('bookingCoachTitle').innerText = `${bus.from} → ${bus.to} (${bus.name})`;
+            document.getElementById('bookingCoachMeta').innerText = `Departure: ${bus.time} • Category: ${bus.category} • KSh ${bus.price.toLocaleString()} per seat`;
+            renderSeatMap();
+            updateSummary();
+        }
+
+        function renderSeatMap() {
+            const grid = document.getElementById('seatMapGrid');
+            const rows = [1, 2, 3, 4];
+            let html = '';
+
+            rows.forEach(r => {
+                ['A', 'B', 'AISLE', 'C', 'D'].forEach(col => {
+                    if (col === 'AISLE') {
+                        html += `<div class="flex items-center justify-center text-[10px] text-pinkborder font-bold">••</div>`;
+                        return;
+                    }
+                    const seatId = `${r}${col}`;
+                    const isBooked = state.bookedSeats.includes(seatId);
+                    const isSelected = state.selectedSeats.includes(seatId);
+
+                    if (isBooked) {
+                        html += `<button disabled class="p-2.5 rounded-xl bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed">${seatId}</button>`;
+                    } else if (isSelected) {
+                        html += `<button onclick="toggleSeat('${seatId}')" class="seat-btn p-2.5 rounded-xl bg-pinkmain text-white border-2 border-pinkaccent shadow-cute">${seatId}</button>`;
+                    } else {
+                        html += `<button onclick="toggleSeat('${seatId}')" class="seat-btn p-2.5 rounded-xl bg-white hover:bg-pinksoft text-pinktext border-2 border-pinkborder">${seatId}</button>`;
+                    }
+                });
+            });
+
+            grid.innerHTML = html;
+        }
+
+        function toggleSeat(seatId) {
+            if (state.selectedSeats.includes(seatId)) {
+                state.selectedSeats = state.selectedSeats.filter(s => s !== seatId);
+            } else {
+                state.selectedSeats.push(seatId);
+            }
+            renderSeatMap();
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const bus = state.selectedBus;
+            const total = state.selectedSeats.length * bus.price;
+
+            document.getElementById('summaryRoute').innerText = `${bus.from} → ${bus.to}`;
+            document.getElementById('summaryCoach').innerText = bus.name;
+            document.getElementById('summarySeats').innerText = state.selectedSeats.length > 0 ? state.selectedSeats.join(', ') : 'None selected';
+            document.getElementById('summaryTotal').innerText = `KSh ${total.toLocaleString()}`;
+        }
+
+        function confirmMpesaBooking() {
+            if (state.selectedSeats.length === 0) {
+                showToast('🌸 Please select at least one seat before paying!');
+                return;
+            }
+            const phone = document.getElementById('mpesaPhone').value || '0712 345 678';
+            const total = state.selectedSeats.length * state.selectedBus.price;
+            document.getElementById('successModalText').innerHTML = `
+                An M-PESA prompt for <strong>KSh ${total.toLocaleString()}</strong> has been sent to <strong>${phone}</strong> for seat(s) <strong>${state.selectedSeats.join(', ')}</strong> on <em>${state.selectedBus.name}</em> (${state.selectedBus.from} → ${state.selectedBus.to}).
+            `;
+            document.getElementById('bookingSuccessModal').classList.remove('hidden');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('bookingSuccessModal').classList.add('hidden');
+            navigateTo('home');
+        }
+
+        // =========================================================
+        // PEER ASSESSMENT: HIGHLIGHT LOCATION VS. DIRECTION CUES
+        // =========================================================
+        function toggleCueHighlights() {
+            state.cuesOn = document.getElementById('cueToggle').checked;
+            applyCueClasses();
+            if (state.cuesOn) {
+                showToast('✨ IA Cues Highlighted! Pink = Location Cue | Purple = Direction Cue');
+            }
+        }
+
+        function applyCueClasses() {
+            // Clear all previous cue classes
+            document.querySelectorAll('.ia-location-cue').forEach(el => el.classList.remove('ia-location-cue'));
+            document.querySelectorAll('.ia-direction-cue').forEach(el => el.classList.remove('ia-direction-cue'));
+
+            if (!state.cuesOn) return;
+
+            // Persistent Global Direction Cue (Logo returns Home)
+            const logo = document.getElementById('globalLogo');
+            if (logo && state.screen !== 'home') logo.classList.add('ia-direction-cue');
+
+            if (state.screen === 'home') {
+                // Location Cues on Screen 1
+                document.getElementById('nav-home')?.classList.add('ia-location-cue');
+                document.getElementById('homeLocationBadge')?.classList.add('ia-location-cue');
+                // Direction Cues on Screen 1
+                document.getElementById('heroSearchBtn')?.classList.add('ia-direction-cue');
+                document.getElementById('nav-routes')?.classList.add('ia-direction-cue');
+            } else if (state.screen === 'routes') {
+                // Location Cues on Screen 2
+                document.getElementById('nav-routes')?.classList.add('ia-location-cue');
+                document.getElementById('bcCurrentRoutes')?.classList.add('ia-location-cue');
+                document.querySelector('.active-local-cat')?.classList.add('ia-location-cue');
+                // Direction Cues on Screen 2
+                document.querySelector('.primary-select-seat-btn')?.classList.add('ia-direction-cue');
+                document.querySelector('.bc-home-link')?.classList.add('ia-direction-cue');
+            } else if (state.screen === 'booking') {
+                // Location Cues on Screen 3
+                document.getElementById('bcCurrentBooking')?.classList.add('ia-location-cue');
+                document.getElementById('activeStepPill')?.classList.add('ia-location-cue');
+                // Direction Cues on Screen 3
+                document.getElementById('backToRoutesBtn')?.classList.add('ia-direction-cue');
+                document.getElementById('proceedPayBtn')?.classList.add('ia-direction-cue');
+            }
+        }
+
+        // =========================================================
+        // SUPPLEMENTAL QUICK SEARCH & HELPERS
+        // =========================================================
+        function handleQuickSearch() {
+            const q = document.getElementById('supplementalSearch').value.trim().toLowerCase();
+            const dropdown = document.getElementById('quickSearchDropdown');
+            if (!q) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+            const cities = ['Nakuru', 'Kisumu', 'Mombasa', 'Eldoret'];
+            const matches = cities.filter(c => c.toLowerCase().includes(q));
+            dropdown.classList.remove('hidden');
+
+            if (matches.length > 0) {
+                dropdown.innerHTML = matches.map(city => `
+                    <button onclick="navigateTo('routes', { to: '${city}' }); document.getElementById('quickSearchDropdown').classList.add('hidden');" 
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-pinksoft font-bold text-pinktext flex items-center justify-between">
+                        <span>🚌 Nairobi → ${city}</span>
+                        <span class="text-[10px] text-pinkaccent">View →</span>
+                    </button>
+                `).join('');
+            } else {
+                dropdown.innerHTML = `<div class="p-2 text-pinkdark text-center">Try Nakuru, Kisumu, Mombasa, or Eldoret</div>`;
+            }
+        }
+
+        function togglePitchModal() {
+            document.getElementById('pitchModal').classList.toggle('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            toast.innerText = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3400);
+        }
+    </script>
+</body>
+</html>
